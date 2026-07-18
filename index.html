@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ретро Комбо: WASD и Новый Фон</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+        }
+
+        body {
+            /* Светлый фон с ретро-игровым паттерном (Тетрис, Шахматы, Змейка, Кости, Крестики-нолики) */
+            background-color: #f4f6f9;
+            background-image: 
+                /* Фигуры Тетриса (L и T) */
+                radial-gradient(#3498db 1px, transparent 0),
+                linear-gradient(45deg, transparent 48%, rgba(52, 152, 219, 0.08) 50%, transparent 52%),
+                /* Клетки шахматной доски / пиксели */
+                linear-gradient(to right, rgba(0,0,0,0.02) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(0,0,0,0.02) 1px, transparent 1px),
+                /* Точки и элементы змейки */
+                radial-gradient(#2ecc71 1.5px, transparent 0);
+            background-size: 60px 60px, 120px 120px, 30px 30px, 30px 30px, 90px 90px;
+            background-position: 0 0, 30px 30px, 0 0, 0 0, 45px 45px;
+            
+            color: #333;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        /* Главное меню */
+        #menu-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 40px;
+            padding: 30px;
+            background: rgba(255, 255, 255, 0.85);
+            border-radius: 32px;
+            backdrop-filter: blur(12px);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.06);
+            border: 1px solid rgba(255,255,255,0.6);
+        }
+
+        h1 {
+            font-size: 3rem;
+            font-weight: 800;
+            color: #2c3e50;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.05);
+            text-align: center;
+        }
+
+        .game-selection {
+            display: flex;
+            gap: 40px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .game-card {
+            width: 200px;
+            height: 220px;
+            background: #ffffff;
+            border: none;
+            border-radius: 24px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            gap: 20px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.03), 0 6px 6px rgba(0,0,0,0.02);
+            padding: 20px;
+            border: 1px solid rgba(0,0,0,0.02);
+        }
+
+        .game-card:hover {
+            transform: translateY(-10px) scale(1.03);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.08);
+        }
+
+        .card-snake:hover { background: linear-gradient(135deg, #ffffff 0%, #e8fcf4 100%); }
+        .card-tetris:hover { background: linear-gradient(135deg, #ffffff 0%, #eaf6ff 100%); }
+
+        .game-card svg {
+            width: 80px;
+            height: 80px;
+            transition: transform 0.3s ease;
+        }
+
+        .card-snake svg { fill: #2ecc71; }
+        .card-tetris svg { fill: #3498db; }
+
+        .game-card:hover svg { transform: scale(1.1); }
+        .game-card span { font-size: 1.5rem; font-weight: 700; color: #444; }
+
+        /* Игровые экраны */
+        .game-screen {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 30px;
+            border-radius: 30px;
+            backdrop-filter: blur(16px);
+            box-shadow: 0 20px 50px rgba(0,0,0,0.08);
+            border: 1px solid rgba(255,255,255,0.7);
+        }
+
+        .active {
+            display: flex !important;
+            animation: fadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(15px) scale(0.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        .btn-back {
+            padding: 12px 28px;
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            color: #64748b;
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: bold;
+            margin-bottom: 20px;
+            transition: all 0.2s;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.02);
+        }
+
+        .btn-back:hover {
+            background: #ff7675;
+            color: white;
+            border-color: #ff7675;
+            box-shadow: 0 8px 20px rgba(255, 118, 117, 0.3);
+        }
+
+        .score-board {
+            font-size: 2rem;
+            margin-bottom: 15px;
+            font-weight: 800;
+            color: #2c3e50;
+            background: #f1f5f9;
+            padding: 8px 30px;
+            border-radius: 50px;
+            border: 1px solid #e2e8f0;
+        }
+
+        canvas {
+            background: #fdfdfd;
+            border: 8px solid #fff;
+            border-radius: 20px;
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.02), 0 10px 25px rgba(0,0,0,0.04);
+        }
+
+        .controls-hint {
+            margin-top: 20px;
+            font-size: 0.95rem;
+            color: #64748b;
+            text-align: center;
+            line-height: 1.5;
+            background: #fff;
+            padding: 12px 24px;
+            border-radius: 16px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.02);
+            border: 1px solid #edf2f7;
+        }
+
+        .controls-hint b {
+            color: #334155;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ГЛАВНОЕ МЕНЮ -->
+    <div id="menu-container" class="active">
+        <h1>Retro Combo</h1>
+        <div class="game-selection">
+            <div class="game-card card-snake" onclick="switchGame('snake')">
+                <svg viewBox="0 0 24 24">
+                    <path d="M19,3H5A2,2 0 0,0 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V5A2,2 0 0,0 19,3M19,8H11V10H15V14H9V12H13V7H7V17H17V8H19M7,5H9V7H7V5M15,5H17V7H15V5Z" />
+                </svg>
+                <span>Змейка</span>
+            </div>
+            <div class="game-card card-tetris" onclick="switchGame('tetris')">
+                <svg viewBox="0 0 24 24">
+                    <path d="M16,4V8H20V4H16M11,9V13H15V9H11M16,9V13H20V9H16M6,14V18H10V14H6M11,14V18H15V14H11M16,14V18H20V14H16M6,19V23H10V19H6M11,19V23H15V19H11" />
+                </svg>
+                <span>Тетрис</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- ЭКРАН ЗМЕЙКИ -->
+    <div id="snake-screen" class="game-screen">
+        <button class="btn-back" onclick="goToMenu()">← Назад</button>
+        <div class="score-board">🏆 <span id="snake-score">0</span></div>
+        <canvas id="snakeCanvas" width="400" height="400"></canvas>
+        <div class="controls-hint"><b>Управление (WASD):</b><br><b>W</b> — Вверх | <b>A</b> — Влево | <b>S</b> — Вниз | <b>D</b> — Вправо</div>
+    </div>
+
+    <!-- ЭКРАН ТЕТРИСА -->
+    <div id="tetris-screen" class="game-screen">
+        <button class="btn-back" onclick="goToMenu()">← Назад</button>
+        <div class="score-board">🏆 <span id="tetris-score">0</span></div>
+        <canvas id="tetrisCanvas" width="240" height="480"></canvas>
+        <div class="controls-hint"><b>Управление (WASD):</b><br><b>W</b> — Поворот фигуры<br><b>A / D</b> — Движение влево / вправо<br><b>S</b> — Ускорить падение</div>
+    </div>
+
+    <script>
+        let currentGame = null;
+
+        function switchGame(game) {
+            document.getElementById('menu-container').classList.remove('active');
+            
+            if (game === 'snake') {
+                document.getElementById('snake-screen').classList.add('active');
+                currentGame = 'snake';
+                startSnake();
+            } else if (game === 'tetris') {
+                document.getElementById('tetris-screen').classList.add('active');
+                currentGame = 'tetris';
+                startTetris();
+            }
+        }
+
+        function goToMenu() {
+            if (snakeInterval) clearInterval(snakeInterval);
+            if (tetrisInterval) cancelAnimationFrame(tetrisInterval);
+            
+            window.removeEventListener('keydown', handleSnakeInput);
+            window.removeEventListener('keydown', handleTetrisInput);
+
+            document.getElementById('snake-screen').classList.remove('active');
+            document.getElementById('tetris-screen').classList.remove('active');
+            document.getElementById('menu-container').classList.add('active');
+            currentGame = null;
+        }
+
+        // ==========================================
+        // ЛОГИКА ИГРЫ "ЗМЕЙКА"
+        // ==========================================
+        const snakeCanvas = document.getElementById('snakeCanvas');
+        const sCtx = snakeCanvas.getContext('2d');
+        let snake, food, dx, dy, snakeScore, snakeInterval;
+        const grid = 20;
+
+        function startSnake() {
+            snake = [{x: 160, y: 160}, {x: 140, y: 160}, {x: 120, y: 160}];
+            dx = grid;
+            dy = 0;
+            snakeScore = 0;
+            document.getElementById('snake-score').innerText = snakeScore;
+            spawnFood();
+            
+            window.addEventListener('keydown', handleSnakeInput);
+            if (snakeInterval) clearInterval(snakeInterval);
+            snakeInterval = setInterval(updateSnake, 100);
+        }
+
+        // Обновлено: Полная поддержка WASD + Стрелочки
+        function handleSnakeInput(e) {
+            if (currentGame !== 'snake') return;
+            const key = e.key.toLowerCase();
+            if ((key === 'a' || key === 'arrowleft') && dx === 0) { dx = -grid; dy = 0; }
+            if ((key === 'w' || key === 'arrowup') && dy === 0) { dx = 0; dy = -grid; }
+            if ((key === 'd' || key === 'arrowright') && dx === 0) { dx = grid; dy = 0; }
+            if ((key === 's' || key === 'arrowdown') && dy === 0) { dx = 0; dy = grid; }
+        }
+
+        function spawnFood() {
+            food = {
+                x: Math.floor(Math.random() * (snakeCanvas.width / grid)) * grid,
+                y: Math.floor(Math.random() * (snakeCanvas.height / grid)) * grid
+            };
+            snake.forEach(part => {
+                if (part.x === food.x && part.y === food.y) spawnFood();
+            });
+        }
+
+        function drawSnakeGrid() {
+            sCtx.strokeStyle = '#f1f5f9';
+            sCtx.lineWidth = 0.5;
+            for (let x = 0; x < snakeCanvas.width; x += grid) {
+                sCtx.beginPath(); sCtx.moveTo(x, 0); sCtx.lineTo(x, snakeCanvas.height); sCtx.stroke();
+            }
+            for (let y = 0; y < snakeCanvas.height; y += grid) {
+                sCtx.beginPath(); sCtx.moveTo(0, y); sCtx.lineTo(snakeCanvas.width, y); sCtx.stroke();
+            }
+        }
+
+        function updateSnake() {
+            const head = {x: snake[0].x + dx, y: snake[0].y + dy};
+            
+            if (head.x < 0 || head.x >= snakeCanvas.width || head.y < 0 || head.y >= snakeCanvas.height || collisionWithSelf(head)) {
+                alert("Игра окончена! Твой счет: " + snakeScore);
+                startSnake();
+                return;
+            }
+
+            snake.unshift(head);
+
+            if (head.x === food.x && head.y === food.y) {
+                snakeScore += 10;
+                document.getElementById('snake-score').innerText = snakeScore;
+                spawnFood();
+            } else {
+                snake.pop();
+            }
+
+            sCtx.fillStyle = '#fdfdfd';
+            sCtx.fillRect(0, 0, snakeCanvas.width, snakeCanvas.height);
+            
+            drawSnakeGrid();
+
+            // Ягодка еды
+            sCtx.fillStyle = '#ff4d4d';
+            sCtx.beginPath();
+            sCtx.arc(food.x + grid/2, food.y + grid/2, grid/2 - 2, 0, Math.PI * 2);
+            sCtx.fill();
+
+            // Змейка
+            snake.forEach((part, index) => {
+                sCtx.fillStyle = index === 0 ? '#2ecc71' : '#27ae60'; 
+                const r = 5;
+                const x = part.x + 1; const y = part.y + 1;
+                const w = grid - 2; const h = grid - 2;
+                
+                sCtx.beginPath();
+                sCtx.moveTo(x + r, y); sCtx.lineTo(x + w - r, y); sCtx.quadraticCurveTo(x + w, y, x + w, y + r);
+                sCtx.lineTo(x + w, y + h - r); sCtx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+                sCtx.lineTo(x + r, y + h); sCtx.quadraticCurveTo(x, y + h, x, y + h - r);
+                sCtx.lineTo(x, y + r); sCtx.quadraticCurveTo(x, y, x + r, y);
+                sCtx.closePath(); sCtx.fill();
+            });
+        }
+
+        function collisionWithSelf(head) {
+            return snake.some((part, index) => index !== 0 && part.x === head.x && part.y === head.y);
+        }
+
+        // ==========================================
+        // ЛОГИКА ИГРЫ "ТЕТРИС"
+        // ==========================================
+        const tetrisCanvas = document.getElementById('tetrisCanvas');
+        const tCtx = tetrisCanvas.getContext('2d');
+        const tGrid = 24; const cols = 10; const rows = 20;
+
+        let tetrisInterval, dropCounter, lastTime, arena, player, tetrisScore;
+
+        const colors = [
+            null, '#ff7675', '#55efc4', '#74b9ff', '#ffeaa7', '#a29bfe', '#fab1a0', '#81ecec'
+        ];
+        const pieces = 'ILJOTSZ';
+
+        function startTetris() {
+            arena = Array.from({length: rows}, () => Array(cols).fill(0));
+            player = { pos: {x: 0, y: 0}, matrix: null };
+            tetrisScore = 0;
+            document.getElementById('tetris-score').innerText = tetrisScore;
+            dropCounter = 0; lastTime = 0;
+            
+            window.addEventListener('keydown', handleTetrisInput);
+            playerReset();
+            updateTetris();
+        }
+
+        function createPiece(type) {
+            if (type === 'T') return [[0,0,0],[5,5,5],[0,5,0]];
+            if (type === 'O') return [[4,4],[4,4]];
+            if (type === 'L') return [[0,0,6],[6,6,6],[0,0,0]];
+            if (type === 'J') return [[7,0,0],[7,7,7],[0,0,0]];
+            if (type === 'I') return [[0,3,0,0],[0,3,0,0],[0,3,0,0],[0,3,0,0]];
+            if (type === 'S') return [[0,2,2],[2,2,0],[0,0,0]];
+            if (type === 'Z') return [[1,1,0],[0,1,1],[0,0,0]];
+        }
+
+        function drawTetrisGrid() {
+            tCtx.strokeStyle = '#f1f5f9';
+            tCtx.lineWidth = 0.5;
+            for (let x = 0; x < tetrisCanvas.width; x += tGrid) {
+                tCtx.beginPath(); tCtx.moveTo(x, 0); tCtx.lineTo(x, tetrisCanvas.height); tCtx.stroke();
+            }
+            for (let y = 0; y < tetrisCanvas.height; y += tGrid) {
+                tCtx.beginPath(); tCtx.moveTo(0, y); tCtx.lineTo(tetrisCanvas.width, y); tCtx.stroke();
+            }
+        }
+
+        function drawMatrix(matrix, offset) {
+            matrix.forEach((row, y) => {
+                row.forEach((value, x) => {
+                    if (value !== 0) {
+                        tCtx.fillStyle = colors[value];
+                        const blockX = (x + offset.x) * tGrid;
+                        const blockY = (y + offset.y) * tGrid;
+                        const blockSize = tGrid - 1;
+                        const r = 4;
+
+                        tCtx.beginPath();
+                        tCtx.moveTo(blockX + r, blockY); tCtx.lineTo(blockX + blockSize - r, blockY); tCtx.quadraticCurveTo(blockX + blockSize, blockY, blockX + blockSize, blockY + r);
+                        tCtx.lineTo(blockX + blockSize, blockY + blockSize - r); tCtx.quadraticCurveTo(blockX + blockSize, blockY + blockSize, blockX + blockSize - r, blockY + blockSize);
+                        tCtx.lineTo(blockX + r, blockY + blockSize); tCtx.quadraticCurveTo(blockX, blockY + blockSize, blockX, blockY + blockSize - r);
+                        tCtx.lineTo(blockX, blockY + r); tCtx.quadraticCurveTo(blockX, blockY, blockX + r, blockY);
+                        tCtx.closePath(); tCtx.fill();
+                        
+                        tCtx.fillStyle = 'rgba(255,255,255,0.25)';
+                        tCtx.fillRect(blockX + r, blockY + 2, blockSize - 2*r, 3);
+                    }
+                });
+            });
+        }
+
+        function drawTetris() {
+            tCtx.fillStyle = '#fdfdfd';
+            tCtx.fillRect(0, 0, tetrisCanvas.width, tetrisCanvas.height);
+            drawTetrisGrid();
+            drawMatrix(arena, {x: 0, y: 0});
+            drawMatrix(player.matrix, player.pos);
+        }
+
+        function merge(arena, player) {
+            player.matrix.forEach((row, y) => {
+                row.forEach((value, x) => {
+                    if (value !== 0) arena[y + player.pos.y][x + player.pos.x] = value;
+                });
+            });
+        }
+
+        function collide(arena, player) {
+            const [m, o] = [player.matrix, player.pos];
+            for (let y = 0; y < m.length; ++y) {
+                for (let x = 0; x < m[y].length; ++x) {
+                    if (m[y][x] !== 0 && (arena[y + o.y] && arena[y + o.y][x + o.x]) !== 0) return true;
+                }
+            }
+            return false;
+        }
+
+        function arenaSweep() {
+            let rowCount = 1;
+            outer: for (let y = arena.length - 1; y > 0; --y) {
+                for (let x = 0; x < arena[y].length; ++x) {
+                    if (arena[y][x] === 0) continue outer;
+                }
+                const row = arena.splice(y, 1)[0].fill(0);
+                arena.unshift(row);
+                ++y;
+                tetrisScore += rowCount * 10;
+                rowCount *= 2;
+                document.getElementById('tetris-score').innerText = tetrisScore;
+            }
+        }
+
+        function playerDrop() {
+            player.pos.y++;
+            if (collide(arena, player)) {
+                player.pos.y--;
+                merge(arena, player);
+                playerReset();
+                arenaSweep();
+            }
+            dropCounter = 0;
+        }
+
+        function playerMove(dir) {
+            player.pos.x += dir;
+            if (collide(arena, player)) player.pos.x -= dir;
+        }
+
+        function playerReset() {
+            player.matrix = createPiece(pieces[pieces.length * Math.random() | 0]);
+            player.pos.y = 0;
+            player.pos.x = (arena[0].length / 2 | 0) - (player.matrix[0].length / 2 | 0);
+            if (collide(arena, player)) {
+                alert('Тетрис Окончен! Твой результат: ' + tetrisScore);
+                arena.forEach(row => row.fill(0));
+                tetrisScore = 0;
+                document.getElementById('tetris-score').innerText = tetrisScore;
+            }
+        }
+
+        function playerRotate() {
+            const pos = player.pos.x;
+            let offset = 1;
+            rotate(player.matrix);
+            while (collide(arena, player)) {
+                player.pos.x += offset;
+                offset = -(offset + (offset > 0 ? 1 : -1));
+                if (offset > player.matrix[0].length) {
+                    rotate(player.matrix);
+                    player.pos.x = pos;
+                    return;
+                }
+            }
+        }
+
+        function rotate(matrix) {
+            for (let y = 0; y < matrix.length; ++y) {
+                for (let x = 0; x < y; ++x) {
+                    [matrix[x][y], matrix[y][x]] = [matrix[y][x], matrix[x][y]];
+                }
+            }
+            matrix.forEach(row => row.reverse());
+        }
+
+        // Обновлено: Полная поддержка WASD + Стрелочки
+        function handleTetrisInput(e) {
+            if (currentGame !== 'tetris') return;
+            const key = e.key.toLowerCase();
+            if (key === 'a' || key === 'arrowleft') playerMove(-1);
+            if (key === 'd' || key === 'arrowright') playerMove(1);
+            if (key === 's' || key === 'arrowdown') playerDrop();
+            if (key === 'w' || key === 'arrowup') playerRotate();
+        }
+
+        function updateTetris(time = 0) {
+            if (currentGame !== 'tetris') return;
+            const deltaTime = time - lastTime;
+            lastTime = time;
+            dropCounter += deltaTime;
+            if (dropCounter > 1000) playerDrop();
+            drawTetris();
+            tetrisInterval = requestAnimationFrame(updateTetris);
+        }
+    </script>
+</body>
+</html>
