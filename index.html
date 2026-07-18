@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Ретро Комбо: Прокачанная Змейка</title>
+    <title>Ретро Комбо: Прокачанная Змейка и Тетрис</title>
     <style>
         * {
             box-sizing: border-box;
@@ -112,6 +112,11 @@
             border: 1px solid rgba(255,255,255,0.7);
         }
 
+        .canvas-container {
+            position: relative;
+            display: inline-block;
+        }
+
         .active {
             display: flex !important;
             animation: fadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1);
@@ -157,16 +162,89 @@
             background: #fdfdfd;
             border-radius: 12px;
             box-shadow: inset 0 0 10px rgba(0,0,0,0.02), 0 10px 25px rgba(0,0,0,0.04);
+            display: block;
         }
 
-        /* Черная контрастная рамка конкретно для игрового поля змейки */
-        #snakeCanvas {
-            border: 4px solid #111111;
+        #snakeCanvas { border: 4px solid #111111; }
+        #tetrisCanvas { border: 4px solid #111111; }
+
+        /* СТИЛЬНЫЙ ЭКРАН ПРОИГРЫША */
+        .game-over-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(44, 62, 80, 0.85);
+            backdrop-filter: blur(6px);
+            border-radius: 12px;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            animation: overlayFadeIn 0.3s ease forwards;
+            z-index: 10;
         }
 
-        /* Рамка для тетриса */
-        #tetrisCanvas {
-            border: 4px solid #ffffff;
+        @keyframes overlayFadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .game-over-title {
+            font-size: 2.2rem;
+            font-weight: 900;
+            color: #ff7675;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 5px;
+            text-shadow: 0 4px 10px rgba(0,0,0,0.3);
+        }
+
+        .game-over-score {
+            font-size: 1.3rem;
+            margin-bottom: 25px;
+            color: #ffeaa7;
+        }
+
+        .game-over-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            width: 70%;
+        }
+
+        .game-over-btn {
+            padding: 12px 20px;
+            font-size: 1rem;
+            font-weight: 700;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-align: center;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+
+        .btn-restart {
+            background: #2ecc71;
+            color: white;
+        }
+
+        .btn-restart:hover {
+            background: #27ae60;
+            transform: translateY(-2px);
+        }
+
+        .btn-menu {
+            background: #ffffff;
+            color: #2c3e50;
+        }
+
+        .btn-menu:hover {
+            background: #edf2f7;
+            transform: translateY(-2px);
         }
 
         .controls-hint {
@@ -182,9 +260,7 @@
             border: 1px solid #edf2f7;
         }
 
-        .controls-hint b {
-            color: #334155;
-        }
+        .controls-hint b { color: #334155; }
     </style>
 </head>
 <body>
@@ -212,7 +288,18 @@
     <div id="snake-screen" class="game-screen">
         <button class="btn-back" onclick="goToMenu()">← Назад</button>
         <div class="score-board">🏆 <span id="snake-score">0</span></div>
-        <canvas id="snakeCanvas" width="400" height="400"></canvas>
+        <div class="canvas-container">
+            <canvas id="snakeCanvas" width="400" height="400"></canvas>
+            <!-- Оверлей Проигрыша -->
+            <div id="snake-over" class="game-over-overlay">
+                <div class="game-over-title">Игра окончена</div>
+                <div class="game-over-score">Счет: <span id="snake-final-score">0</span></div>
+                <div class="game-over-buttons">
+                    <button class="game-over-btn btn-restart" onclick="restartCurrentGame()">Начать заново</button>
+                    <button class="game-over-btn btn-menu" onclick="goToMenu()">В главную</button>
+                </div>
+            </div>
+        </div>
         <div id="snake-hint" class="controls-hint"><b>Управление (WASD):</b><br>Нажми любую клавишу движения для старта!</div>
     </div>
 
@@ -220,7 +307,18 @@
     <div id="tetris-screen" class="game-screen">
         <button class="btn-back" onclick="goToMenu()">← Назад</button>
         <div class="score-board">🏆 <span id="tetris-score">0</span></div>
-        <canvas id="tetrisCanvas" width="240" height="480"></canvas>
+        <div class="canvas-container">
+            <canvas id="tetrisCanvas" width="240" height="480"></canvas>
+            <!-- Оверлей Проигрыша -->
+            <div id="tetris-over" class="game-over-overlay">
+                <div class="game-over-title">Игра окончена</div>
+                <div class="game-over-score">Счет: <span id="tetris-final-score">0</span></div>
+                <div class="game-over-buttons">
+                    <button class="game-over-btn btn-restart" onclick="restartCurrentGame()">Начать заново</button>
+                    <button class="game-over-btn btn-menu" onclick="goToMenu()">В главную</button>
+                </div>
+            </div>
+        </div>
         <div class="controls-hint"><b>Управление (WASD):</b><br><b>W</b> — Поворот фигуры<br><b>A / D</b> — Движение влево / вправо<br><b>S</b> — Ускорить падение</div>
     </div>
 
@@ -229,6 +327,7 @@
 
         function switchGame(game) {
             document.getElementById('menu-container').classList.remove('active');
+            hideOverlays();
             
             if (game === 'snake') {
                 document.getElementById('snake-screen').classList.add('active');
@@ -248,10 +347,25 @@
             window.removeEventListener('keydown', handleSnakeInput);
             window.removeEventListener('keydown', handleTetrisInput);
 
+            hideOverlays();
             document.getElementById('snake-screen').classList.remove('active');
             document.getElementById('tetris-screen').classList.remove('active');
             document.getElementById('menu-container').classList.add('active');
             currentGame = null;
+        }
+
+        function restartCurrentGame() {
+            hideOverlays();
+            if (currentGame === 'snake') {
+                startSnake();
+            } else if (currentGame === 'tetris') {
+                startTetris();
+            }
+        }
+
+        function hideOverlays() {
+            document.getElementById('snake-over').style.display = 'none';
+            document.getElementById('tetris-over').style.display = 'none';
         }
 
         // ==========================================
@@ -260,17 +374,18 @@
         const snakeCanvas = document.getElementById('snakeCanvas');
         const sCtx = snakeCanvas.getContext('2d');
         let snake, food, dx, dy, snakeScore, snakeTimeout;
-        let isSnakePaused, snakeSpeed;
+        let isSnakePaused, snakeSpeed, isSnakeOver;
         const grid = 20;
-        const initialSpeed = 140; // Стартовая скорость (чем больше число, тем медленнее)
+        const initialSpeed = 180; // ЗМЕЙКА СТАЛА МЕДЛЕННЕЕ (было 140, стало 180 — супер комфортно на старте)
 
         function startSnake() {
             snake = [{x: 160, y: 160}, {x: 140, y: 160}, {x: 120, y: 160}];
-            dx = 0; // В начале змейка стоит на месте
+            dx = 0;
             dy = 0;
             snakeScore = 0;
-            snakeSpeed = initialSpeed; // Сброс скорости
-            isSnakePaused = true; // Флаг паузы на старте
+            snakeSpeed = initialSpeed;
+            isSnakePaused = true;
+            isSnakeOver = false;
             
             document.getElementById('snake-score').innerText = snakeScore;
             document.getElementById('snake-hint').innerHTML = "<b>Пауза!</b><br>Нажми <b>W, A, S или D</b> для начала движения";
@@ -279,19 +394,18 @@
             window.addEventListener('keydown', handleSnakeInput);
             
             if (snakeTimeout) clearTimeout(snakeTimeout);
-            drawSnakeInitial(); // Просто рисуем начальное состояние поля
+            drawSnakeInitial();
         }
 
         function handleSnakeInput(e) {
-            if (currentGame !== 'snake') return;
+            if (currentGame !== 'snake' || isSnakeOver) return;
             const key = e.key.toLowerCase();
 
-            // Если игра на паузе, любое правильное нажатие снимает её
             if (isSnakePaused) {
                 if (key === 'a' || key === 'arrowleft') { dx = -grid; dy = 0; isSnakePaused = false; }
                 if (key === 'w' || key === 'arrowup') { dx = 0; dy = -grid; isSnakePaused = false; }
                 if (key === 'd' || key === 'arrowright') { dx = grid; dy = 0; isSnakePaused = false; }
-                if (key === 's' || key === 'arrowdown') { dx = 0; grid; dy = grid; isSnakePaused = false; }
+                if (key === 's' || key === 'arrowdown') { dx = 0; dy = grid; isSnakePaused = false; }
                 
                 if (!isSnakePaused) {
                     document.getElementById('snake-hint').innerHTML = "<b>Управление (WASD):</b><br><b>W</b> — Вверх | <b>A</b> — Влево | <b>S</b> — Вниз | <b>D</b> — Вправо";
@@ -300,7 +414,6 @@
                 return;
             }
 
-            // Обычное управление во время игры
             if ((key === 'a' || key === 'arrowleft') && dx === 0) { dx = -grid; dy = 0; }
             if ((key === 'w' || key === 'arrowup') && dy === 0) { dx = 0; dy = -grid; }
             if ((key === 'd' || key === 'arrowright') && dx === 0) { dx = grid; dy = 0; }
@@ -328,7 +441,6 @@
             }
         }
 
-        // Функция отрисовки начального кадра при паузе
         function drawSnakeInitial() {
             sCtx.fillStyle = '#fdfdfd';
             sCtx.fillRect(0, 0, snakeCanvas.width, snakeCanvas.height);
@@ -356,14 +468,13 @@
         }
 
         function updateSnake() {
-            if (isSnakePaused || currentGame !== 'snake') return;
+            if (isSnakePaused || currentGame !== 'snake' || isSnakeOver) return;
 
             const head = {x: snake[0].x + dx, y: snake[0].y + dy};
             
-            // Столкновение со стенами или хвостом
+            // Столкновение со стенами или собой
             if (head.x < 0 || head.x >= snakeCanvas.width || head.y < 0 || head.y >= snakeCanvas.height || collisionWithSelf(head)) {
-                alert("Игра окончена! Твой счет: " + snakeScore);
-                startSnake();
+                showSnakeGameOver();
                 return;
             }
 
@@ -373,9 +484,9 @@
                 snakeScore += 10;
                 document.getElementById('snake-score').innerText = snakeScore;
                 
-                // ПОСТЕПЕННОЕ УСКОРЕНИЕ: каждые 3 съеденные ягодки (30 очков) скорость вырастает
-                if (snakeScore % 30 === 0 && snakeSpeed > 60) {
-                    snakeSpeed -= 15; // Уменьшаем задержку таймера, змейка ускоряется
+                // Динамическое плавное ускорение
+                if (snakeScore % 30 === 0 && snakeSpeed > 70) {
+                    snakeSpeed -= 12; 
                 }
                 
                 spawnFood();
@@ -384,13 +495,17 @@
             }
 
             drawSnakeInitial();
-
-            // Запускаем следующий кадр с учетом динамической скорости
             snakeTimeout = setTimeout(updateSnake, snakeSpeed);
         }
 
         function collisionWithSelf(head) {
             return snake.some((part, index) => index !== 0 && part.x === head.x && part.y === head.y);
+        }
+
+        function showSnakeGameOver() {
+            isSnakeOver = true;
+            document.getElementById('snake-final-score').innerText = snakeScore;
+            document.getElementById('snake-over').style.display = 'flex';
         }
 
         // ==========================================
@@ -400,7 +515,7 @@
         const tCtx = tetrisCanvas.getContext('2d');
         const tGrid = 24; const cols = 10; const rows = 20;
 
-        let tetrisInterval, dropCounter, lastTime, arena, player, tetrisScore;
+        let tetrisInterval, dropCounter, lastTime, arena, player, tetrisScore, isTetrisOver;
 
         const colors = [
             null, '#ff7675', '#55efc4', '#74b9ff', '#ffeaa7', '#a29bfe', '#fab1a0', '#81ecec'
@@ -411,11 +526,13 @@
             arena = Array.from({length: rows}, () => Array(cols).fill(0));
             player = { pos: {x: 0, y: 0}, matrix: null };
             tetrisScore = 0;
+            isTetrisOver = false;
             document.getElementById('tetris-score').innerText = tetrisScore;
             dropCounter = 0; lastTime = 0;
             
             window.addEventListener('keydown', handleTetrisInput);
             playerReset();
+            if (tetrisInterval) cancelAnimationFrame(tetrisInterval);
             updateTetris();
         }
 
@@ -506,6 +623,7 @@
         }
 
         function playerDrop() {
+            if (isTetrisOver) return;
             player.pos.y++;
             if (collide(arena, player)) {
                 player.pos.y--;
@@ -517,6 +635,7 @@
         }
 
         function playerMove(dir) {
+            if (isTetrisOver) return;
             player.pos.x += dir;
             if (collide(arena, player)) player.pos.x -= dir;
         }
@@ -526,14 +645,12 @@
             player.pos.y = 0;
             player.pos.x = (arena[0].length / 2 | 0) - (player.matrix[0].length / 2 | 0);
             if (collide(arena, player)) {
-                alert('Тетрис Окончен! Твой результат: ' + tetrisScore);
-                arena.forEach(row => row.fill(0));
-                tetrisScore = 0;
-                document.getElementById('tetris-score').innerText = tetrisScore;
+                showTetrisGameOver();
             }
         }
 
         function playerRotate() {
+            if (isTetrisOver) return;
             const pos = player.pos.x;
             let offset = 1;
             rotate(player.matrix);
@@ -558,7 +675,7 @@
         }
 
         function handleTetrisInput(e) {
-            if (currentGame !== 'tetris') return;
+            if (currentGame !== 'tetris' || isTetrisOver) return;
             const key = e.key.toLowerCase();
             if (key === 'a' || key === 'arrowleft') playerMove(-1);
             if (key === 'd' || key === 'arrowright') playerMove(1);
@@ -566,8 +683,14 @@
             if (key === 'w' || key === 'arrowup') playerRotate();
         }
 
+        function showTetrisGameOver() {
+            isTetrisOver = true;
+            document.getElementById('tetris-final-score').innerText = tetrisScore;
+            document.getElementById('tetris-over').style.display = 'flex';
+        }
+
         function updateTetris(time = 0) {
-            if (currentGame !== 'tetris') return;
+            if (currentGame !== 'tetris' || isTetrisOver) return;
             const deltaTime = time - lastTime;
             lastTime = time;
             dropCounter += deltaTime;
